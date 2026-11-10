@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -52,6 +52,13 @@ def _get_json(url: str) -> dict | list:
         return res.json()
 
 
+def _published(value) -> str:
+    try:
+        ts = int(value)
+        return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
+    except (TypeError, ValueError, OSError):
+        return ""
+
 
 def fetch_news(symbols: list[str], days: int = 7) -> list[dict]:
     token = finnhub_token()
@@ -76,18 +83,27 @@ def fetch_news(symbols: list[str], days: int = 7) -> list[dict]:
         for article in articles:
             if not isinstance(article, dict):
                 continue
-            if not (article.get("headline") and article.get("url") and article.get("datetime")):
+            if not (article.get("headline") and article.get("datetime")):
                 continue
+            summary = " ".join(str(article.get("summary") or "").split())
+            ts = article.get("datetime")
+            try:
+                sort_ts = int(ts)
+            except (TypeError, ValueError):
+                sort_ts = 0
             collected.append(
                 {
                     "symbol": symbol,
                     "headline": str(article["headline"])[:180],
+                    "summary": summary[:400],
                     "source": article.get("source") or "",
-                    "datetime": article.get("datetime"),
-                    "url": article.get("url"),
+                    "published": _published(ts),
+                    "_ts": sort_ts,
                 }
             )
-    collected.sort(key=lambda row: row.get("datetime") or 0, reverse=True)
+    collected.sort(key=lambda row: row.get("_ts") or 0, reverse=True)
+    for row in collected:
+        row.pop("_ts", None)
     return collected[:MAX_NEWS]
 
 

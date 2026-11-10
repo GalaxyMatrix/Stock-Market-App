@@ -357,6 +357,9 @@ class StockAnalysisFlow(Flow):
                     "You answer with get_watchlist_news, get_quote, "
                     "get_risk_metrics, and list_price_alerts. "
                     "Call a tool when you need a fact. "
+                    "Use the published dates from the tool. Never write [date here]. "
+                    "For news, write each story as headline, source, published date, "
+                    "then the summary. Do not paste URLs or markdown links. "
                     "Do not tell the user what to buy or sell. "
                     f"Watchlist tickers: {', '.join(tickers) or 'none'}."
                 ),
